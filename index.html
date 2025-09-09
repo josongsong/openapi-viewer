@@ -225,7 +225,6 @@
         async function parseSpecFromText() {
             const specText = specTextarea.value.trim();
             if (!specText) {
-                // We can add an error message inside the modal in the future
                 return;
             }
             pasteModal.classList.add('hidden');
@@ -236,14 +235,14 @@
             loaderOverlay.classList.remove('hidden');
             loaderOverlay.classList.add('flex');
             
-            await new Promise(resolve => setTimeout(resolve, 50)); // Allow UI to update
+            await new Promise(resolve => setTimeout(resolve, 50));
 
             try {
                 let spec;
                 try {
                     spec = JSON.parse(specText);
                 } catch (e) {
-                    spec = jsyaml.load(specText); // This will throw on invalid YAML
+                    spec = jsyaml.load(specText);
                 }
 
                 if (typeof spec !== 'object' || spec === null || !spec.info || !spec.paths) {
@@ -263,6 +262,21 @@
             } finally {
                 loaderOverlay.classList.add('hidden');
                 loaderOverlay.classList.remove('flex');
+            }
+        }
+
+        function resolveRef(ref) {
+            if (typeof ref !== 'string' || !ref.startsWith('#/')) return null;
+            const path = ref.substring(2).split('/');
+            let current = currentSpec;
+            try {
+                for (const part of path) {
+                    current = current[part];
+                }
+                return current;
+            } catch (e) {
+                console.warn(`Could not resolve $ref: ${ref}`);
+                return null;
             }
         }
 
@@ -302,6 +316,15 @@
                 });
                 sidebarHtml += `</div>`;
             });
+            
+            if (spec.components && spec.components.schemas) {
+                sidebarHtml += `<div class="mt-4"><h2 class="text-xs font-bold text-gray-500 uppercase px-4 mb-2 tracking-wider">Schemas</h2>`;
+                for (const schemaName in spec.components.schemas) {
+                    sidebarHtml += `<a href="#schema-${schemaName}" class="block py-1.5 px-4 rounded transition text-sm truncate font-mono">${schemaName}</a>`;
+                }
+                sidebarHtml += `</div>`;
+            }
+
             sidebar.innerHTML = sidebarHtml;
         }
 
@@ -327,18 +350,34 @@
                             <code class="text-sm font-medium ml-4 text-gray-800">${op.path}</code>
                         </div>
                         ${op.details.description ? `<p class="mt-3 text-sm">${op.details.description}</p>` : ''}
-                        ${op.details.parameters ? renderParameters(op.details.parameters) : ''}
+                        ${renderParameters(op.details.parameters)}
                         ${op.details.responses ? renderResponses(op.details.responses) : ''}
                     </div>`;
                 });
                 mainHtml += `</section>`;
             });
+
+            if (spec.components && spec.components.schemas) {
+                mainHtml += `<section id="schemas" class="mb-12 pt-8">
+                    <h2 class="text-2xl font-bold border-b pb-3 mb-6" style="border-color: var(--border-color);">Schemas</h2>`;
+                for (const [schemaName, schemaDetails] of Object.entries(spec.components.schemas)) {
+                    mainHtml += `<div id="schema-${schemaName}" class="mb-12">
+                        <h3 class="text-lg font-bold font-mono">${schemaName}</h3>
+                        ${schemaDetails.description ? `<p class="mt-2 text-sm">${schemaDetails.description}</p>` : ''}
+                        ${renderSchemaDetails(schemaDetails)}
+                    </div>`;
+                }
+                mainHtml += `</section>`;
+            }
             mainContent.innerHTML = mainHtml;
         }
         
         function updateCodePanel(operationId) {
             const op = operationsMap.get(operationId);
-            if (!op) { codePanel.innerHTML = ''; return; }
+            if (!op) { 
+                codePanel.innerHTML = ''; 
+                return; 
+            }
 
             let panelHtml = `<div class="sticky top-0 p-6 text-xs">`;
             const serverUrl = currentSpec.servers?.[0]?.url.replace(/\/$/, '') || 'https://api.example.com';
@@ -402,7 +441,10 @@
                         sidebarLinks.forEach(link => {
                             link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
                         });
-                        updateCodePanel(id);
+                        // Only update code panel for API operations, not for schemas
+                        if(operationsMap.has(id)) {
+                           updateCodePanel(id);
+                        }
                     }
                 });
             }, { root: mainContent, rootMargin: "-40% 0px -60% 0px" });
@@ -429,7 +471,12 @@
         }
         
         function renderParameters(parameters) {
-            const paramRows = parameters.map(p => `<tr><td class="py-2 px-4 border-b" style="border-color: var(--border-color)"><code class="bg-gray-100 text-gray-700 rounded px-2 py-1 text-xs">${p.name}</code> ${p.required ? '<span class="text-red-500 font-bold ml-1">*</span>' : ''}</td><td class="py-2 px-4 border-b" style="border-color: var(--border-color)"><span class="bg-gray-100 rounded-full px-3 py-1 text-xs font-semibold">${p.in}</span></td><td class="py-2 px-4 border-b" style="border-color: var(--border-color)" class="text-xs">${p.description || ''}</td></tr>`).join('');
+            if (!parameters || parameters.length === 0) return '';
+            const resolvedParameters = parameters.map(p => p['$ref'] ? resolveRef(p['$ref']) : p).filter(Boolean);
+            if (resolvedParameters.length === 0) return '';
+            
+            const paramRows = resolvedParameters.map(p => `<tr><td class="py-2 px-4 border-b" style="border-color: var(--border-color)"><code class="bg-gray-100 text-gray-700 rounded px-2 py-1 text-xs">${p.name}</code> ${p.required ? '<span class="text-red-500 font-bold ml-1">*</span>' : ''}</td><td class="py-2 px-4 border-b" style="border-color: var(--border-color)"><span class="bg-gray-100 rounded-full px-3 py-1 text-xs font-semibold">${p.in}</span></td><td class="py-2 px-4 border-b" style="border-color: var(--border-color)">${p.description || ''}</td></tr>`).join('');
+            
             return `<div class="mt-6"><h4 class="font-bold text-base mb-3">Parameters</h4><div class="overflow-x-auto border rounded-lg" style="border-color: var(--border-color);"><table class="min-w-full text-xs">
                 <thead class="bg-gray-50"><tr><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Name</th><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">In</th><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Description</th></tr></thead>
                 <tbody>${paramRows}</tbody></table></div></div>`;
@@ -440,16 +487,73 @@
             return `<div class="mt-6"><h4 class="font-bold text-base mb-3">Responses</h4>${resEntries}</div>`;
         }
 
+        function renderSchemaDetails(schema) {
+            let detailsHtml = '';
+            const resolvedSchema = schema['$ref'] ? resolveRef(schema['$ref']) : schema;
+            if (!resolvedSchema) return '';
+
+            if (resolvedSchema.type === 'object' && resolvedSchema.properties) {
+                const propRows = Object.entries(resolvedSchema.properties).map(([propName, propDetails]) => {
+                    const resolvedProp = propDetails['$ref'] ? resolveRef(propDetails['$ref']) : propDetails;
+                    const required = resolvedSchema.required && resolvedSchema.required.includes(propName);
+                    let type = resolvedProp.type;
+                    if (!type) {
+                        if (propDetails['$ref']) {
+                            const refName = propDetails['$ref'].split('/').pop();
+                            type = `<a href="#schema-${refName}" class="text-blue-600 hover:underline">${refName}</a>`;
+                        } else if(resolvedProp.items && resolvedProp.items['$ref']) {
+                            const refName = resolvedProp.items['$ref'].split('/').pop();
+                            type = `Array[<a href="#schema-${refName}" class="text-blue-600 hover:underline">${refName}</a>]`;
+                        }
+                         else {
+                            type = 'any';
+                        }
+                    } else if (type === 'array' && resolvedProp.items) {
+                        const itemType = resolvedProp.items.type || (resolvedProp.items['$ref'] ? resolvedProp.items['$ref'].split('/').pop() : 'any');
+                        if(resolvedProp.items['$ref']) {
+                             type = `Array[<a href="#schema-${itemType}" class="text-blue-600 hover:underline">${itemType}</a>]`;
+                        } else {
+                             type = `Array[${itemType}]`;
+                        }
+                    }
+
+                    const description = resolvedProp ? resolvedProp.description || '' : '';
+                    return `<tr>
+                        <td class="py-2 px-4 border-b font-mono text-xs" style="border-color: var(--border-color)">
+                            ${propName} ${required ? '<span class="text-red-500 font-bold">*</span>' : ''}
+                        </td>
+                        <td class="py-2 px-4 border-b font-mono text-xs" style="border-color: var(--border-color)">
+                            ${type}
+                        </td>
+                        <td class="py-2 px-4 border-b text-xs" style="border-color: var(--border-color)">
+                            ${description}
+                        </td>
+                    </tr>`;
+                }).join('');
+
+                detailsHtml += `<div class="mt-4"><h4 class="font-bold text-sm mb-2">Properties</h4><div class="overflow-x-auto border rounded-lg" style="border-color: var(--border-color);"><table class="min-w-full text-xs">
+                    <thead class="bg-gray-50"><tr>
+                        <th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Name</th>
+                        <th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Type</th>
+                        <th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Description</th>
+                    </tr></thead>
+                    <tbody>${propRows}</tbody></table></div></div>`;
+            }
+            
+            const example = generateExampleFromSchema(schema);
+            detailsHtml += `<div class="mt-4"><h4 class="font-bold text-sm mb-2">Example</h4>
+                <pre class="bg-[var(--code-block-bg)] p-4 mt-2 rounded-lg border overflow-x-auto text-xs" style="border-color: var(--border-color);"><code>${syntaxHighlight(example)}</code></pre>
+            </div>`;
+
+            return detailsHtml;
+        }
+
         function generateExampleFromSchema(schema) {
             if (!schema) return null;
             if (schema.example) return schema.example;
             if (schema['$ref']) {
-                try {
-                    const refPath = schema['$ref'].split('/').slice(1);
-                    let refSchema = currentSpec;
-                    refPath.forEach(p => { refSchema = refSchema?.[p]; });
-                    return generateExampleFromSchema(refSchema);
-                } catch { return {}; }
+                const resolved = resolveRef(schema['$ref']);
+                return resolved ? generateExampleFromSchema(resolved) : {};
             }
             switch (schema.type) {
                 case 'object':
