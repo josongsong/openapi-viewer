@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenAPI 스펙 뷰어</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Apple-inspired Light Theme */
+            --sidebar-bg: #fafafa;
+            --main-bg: #ffffff;
+            --code-panel-bg: #fafafa;
+            --code-block-bg: #ffffff;
+            --text-primary: #1d1d1f;
+            --text-secondary: #58585b;
+            --accent-blue: #0071e3;
+            --sidebar-hover-bg: #f0f0f0;
+            --sidebar-active-bg: #e3f2ff;
+            --border-color: #d2d2d7;
+            --color-get: #28a745;
+            --color-post: #007bff;
+            --color-put: #ffc107;
+            --color-delete: #dc3545;
+            --color-patch: #9040ff;
+            --color-options: #6c757d;
+            --color-head: #6610f2;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--text-primary);
+        }
+        code {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.9em;
+        }
+        .loader {
+            border: 4px solid rgba(0, 0, 0, 0.2);
+            border-top: 4px solid #333;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        #sidebar, #main-content, #code-panel {
+            scrollbar-width: thin;
+            scrollbar-color: #ccc #f5f5f5;
+        }
+        #sidebar::-webkit-scrollbar, #main-content::-webkit-scrollbar, #code-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+        #sidebar::-webkit-scrollbar-track, #main-content::-webkit-scrollbar-track, #code-panel::-webkit-scrollbar-track {
+            background: #f5f5f5;
+        }
+        #sidebar::-webkit-scrollbar-thumb, #main-content::-webkit-scrollbar-thumb, #code-panel::-webkit-scrollbar-thumb {
+            background-color: #ccc;
+            border-radius: 10px;
+            border: 2px solid #f5f5f5;
+        }
+        #sidebar a.active {
+            background-color: var(--sidebar-active-bg);
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+        #sidebar a:hover {
+            background-color: var(--sidebar-hover-bg);
+        }
+        .method {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            border-radius: 4px;
+            padding: 2px 6px;
+            text-align: center;
+            min-width: 60px;
+        }
+        .method-get { color: var(--color-get); }
+        .method-post { color: var(--color-post); }
+        .method-put { color: var(--color-put); }
+        .method-delete { color: var(--color-delete); }
+        .method-patch { color: var(--color-patch); }
+        .method-options { color: var(--color-options); }
+        .method-head { color: var(--color-head); }
+        
+        /* Light Theme Syntax Highlighting */
+        .code-string { color: #c41a16; }
+        .code-number { color: #1c00cf; }
+        .code-key { color: #8f2f9a; }
+        .code-boolean { color: #1c00cf; }
+        .code-null { color: #1c00cf; }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <!-- 초기 URL 입력 화면 -->
+    <div id="input-container" class="flex flex-col items-center justify-center min-h-screen p-4">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">OpenAPI 스펙 뷰어</h1>
+            <p class="text-gray-600 mt-3 text-base">OpenAPI 명세 URL을 입력하여 API 문서를 생성하세요.</p>
+        </header>
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-2xl">
+            <div class="flex flex-col sm:flex-row gap-4">
+                <input type="url" id="spec-url" class="flex-grow p-3 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="OpenAPI 스펙 URL을 붙여넣으세요..." value="https://petstore3.swagger.io/api/v3/openapi.json">
+                <button id="parse-btn" class="bg-blue-600 text-white font-bold py-3 px-6 rounded-lg text-base hover:bg-blue-700 transition duration-300">
+                    분석하기
+                </button>
+            </div>
+        </div>
+        <div id="error-message" class="mt-4 text-red-600"></div>
+    </div>
+    
+    <!-- 로딩 오버레이 -->
+    <div id="loader-overlay" class="hidden fixed inset-0 bg-white bg-opacity-75 flex items-center justify-center z-50">
+        <div class="loader"></div>
+    </div>
+
+    <!-- 결과 표시 3단 레이아웃 -->
+    <div id="results-container" class="hidden flex h-screen w-screen">
+        <!-- 왼쪽 사이드바 -->
+        <nav id="sidebar" class="w-[280px] h-full overflow-y-auto p-4 shrink-0 border-r" style="background-color: var(--sidebar-bg); border-color: var(--border-color);">
+        </nav>
+        <!-- 가운데 메인 콘텐츠 -->
+        <main id="main-content" class="flex-1 h-full overflow-y-auto p-8 lg:p-12 scroll-smooth" style="background-color: var(--main-bg);">
+        </main>
+        <!-- 오른쪽 코드 패널 -->
+        <aside id="code-panel" class="w-[450px] h-full overflow-y-auto shrink-0 hidden lg:block border-l" style="background-color: var(--code-panel-bg); color: var(--text-primary); border-color: var(--border-color);">
+        </aside>
+    </div>
+
+
+    <script>
+        // ... (전역 변수, DOM 요소, 이벤트 리스너 부분은 동일)
+        let currentSpec = null;
+        let operationsMap = new Map();
+        const inputContainer = document.getElementById('input-container');
+        const specUrlInput = document.getElementById('spec-url');
+        const parseBtn = document.getElementById('parse-btn');
+        const errorMessage = document.getElementById('error-message');
+        const loaderOverlay = document.getElementById('loader-overlay');
+        const resultsContainer = document.getElementById('results-container');
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('main-content');
+        const codePanel = document.getElementById('code-panel');
+        parseBtn.addEventListener('click', parseSpec);
+        specUrlInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') parseSpec(); });
+
+        async function parseSpec() {
+            // ... (이전과 동일)
+            const url = specUrlInput.value.trim();
+            if (!url) { errorMessage.textContent = 'URL을 입력해주세요.'; return; }
+            errorMessage.textContent = '';
+            loaderOverlay.classList.remove('hidden');
+            loaderOverlay.classList.add('flex');
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`HTTP Error! Status: ${response.status}`);
+                const specText = await response.text();
+                let spec;
+                try { spec = JSON.parse(specText); } catch (e) { spec = jsyaml.load(specText); }
+                currentSpec = spec;
+                inputContainer.classList.add('hidden');
+                resultsContainer.classList.remove('hidden');
+                resultsContainer.classList.add('flex');
+                renderLayout(spec);
+            } catch (error) {
+                console.error('Error processing spec:', error);
+                errorMessage.textContent = `오류가 발생했습니다: ${error.message}`;
+                // 에러 발생 시 원래 화면으로 돌아가기 위해 추가
+                inputContainer.classList.remove('hidden');
+                resultsContainer.classList.add('hidden');
+            } finally {
+                loaderOverlay.classList.add('hidden');
+                loaderOverlay.classList.remove('flex');
+            }
+        }
+
+        function renderLayout(spec) {
+            buildOperationsMap(spec);
+            renderSidebar(spec);
+            renderMainContent(spec);
+            setupScrollSpy();
+            const firstOpId = operationsMap.keys().next().value;
+            if (firstOpId) updateCodePanel(firstOpId);
+        }
+        
+        function buildOperationsMap(spec) {
+            operationsMap.clear();
+            if (!spec.paths) return;
+            for (const [path, methods] of Object.entries(spec.paths)) {
+                for (const [method, details] of Object.entries(methods)) {
+                    if (typeof details !== 'object' || details === null) continue;
+                    const id = `${method}-${path.replace(/[\/{}]/g, '_')}`;
+                    operationsMap.set(id, { path, method, details });
+                }
+            }
+        }
+
+        function renderSidebar(spec) {
+            let sidebarHtml = `<div class="p-2"><h1 class="text-base font-bold mb-4 text-gray-800">${spec.info.title}</h1></div>`;
+            sidebarHtml += `<a href="#info" class="block py-1.5 px-4 rounded transition text-sm font-medium">소개</a>`;
+
+            const tagsMap = groupPathsByTag(spec.paths, spec.tags);
+            tagsMap.forEach((operations, tagName) => {
+                sidebarHtml += `<div class="mt-4"><h2 class="text-xs font-bold text-gray-500 uppercase px-4 mb-2 tracking-wider">${tagName}</h2>`;
+                operations.forEach(op => {
+                    sidebarHtml += `<a href="#${op.id}" class="flex items-center gap-2 py-1.5 px-4 rounded transition text-sm">
+                        <span class="method method-${op.method} border-l-2 pl-2" style="border-color: var(--color-${op.method})">${op.method}</span>
+                        <span class="truncate" title="${op.details.summary || op.path}">${op.details.summary || op.path}</span>
+                    </a>`;
+                });
+                sidebarHtml += `</div>`;
+            });
+            sidebar.innerHTML = sidebarHtml;
+        }
+
+        function renderMainContent(spec) {
+            let mainHtml = `<section id="info" class="mb-12">
+                <span class="text-xs font-bold uppercase text-gray-500 tracking-wider">API 소개</span>
+                <h1 class="text-2xl font-bold mt-2">${spec.info.title}</h1>
+                <div class="mt-2"><span class="text-xs font-mono text-gray-600 bg-gray-100 rounded-full px-2.5 py-1">${spec.info.version}</span></div>
+                ${spec.info.description ? `<div class="prose prose-sm mt-5 max-w-none">${spec.info.description.replace(/\n/g, '<br>')}</div>` : ''}
+            </section>`;
+            
+            const tagsMap = groupPathsByTag(spec.paths, spec.tags);
+            tagsMap.forEach((operations, tagName) => {
+                const tagInfo = spec.tags ? spec.tags.find(t => t.name === tagName) : null;
+                mainHtml += `<section id="tag-${tagName}" class="mb-12 pt-8">
+                    <h2 class="text-xl font-bold border-b pb-3 mb-6" style="border-color: var(--border-color);">${tagName}</h2>
+                    ${tagInfo?.description ? `<p class="mb-8 text-sm">${tagInfo.description}</p>` : ''}`;
+                operations.forEach(op => {
+                    mainHtml += `<div id="${op.id}" class="mb-12">
+                        <h3 class="text-lg font-bold">${op.details.summary || op.path}</h3>
+                        <div class="flex items-center my-3 p-2.5 rounded-md bg-gray-50 border" style="border-color: var(--border-color)">
+                            <span class="method font-bold text-white px-2 py-1 rounded" style="background-color: var(--color-${op.method})">${op.method}</span>
+                            <code class="text-sm font-medium ml-4 text-gray-800">${op.path}</code>
+                        </div>
+                        ${op.details.description ? `<p class="mt-3 text-sm">${op.details.description}</p>` : ''}
+                        ${op.details.parameters ? renderParameters(op.details.parameters) : ''}
+                        ${op.details.responses ? renderResponses(op.details.responses) : ''}
+                    </div>`;
+                });
+                mainHtml += `</section>`;
+            });
+            mainContent.innerHTML = mainHtml;
+        }
+        
+        function updateCodePanel(operationId) {
+            const op = operationsMap.get(operationId);
+            if (!op) { codePanel.innerHTML = ''; return; }
+
+            let panelHtml = `<div class="sticky top-0 p-6 text-xs">`;
+            const serverUrl = currentSpec.servers?.[0]?.url.replace(/\/$/, '') || 'https://api.example.com';
+            let curl = `curl -X ${op.method.toUpperCase()} "${serverUrl}${op.path}"`;
+
+            if (op.details.requestBody?.content?.['application/json']) {
+                curl += ` \\ \n  -H "Content-Type: application/json"`;
+                const schema = op.details.requestBody.content['application/json'].schema;
+                const example = op.details.requestBody.content['application/json'].example || generateExampleFromSchema(schema);
+                curl += ` \\ \n  -d '${JSON.stringify(example, null, 2)}'`;
+            }
+            
+            panelHtml += `<h4 class="font-bold text-gray-800 mb-2 text-xs uppercase tracking-wider">Request (cURL)</h4><pre class="bg-[var(--code-block-bg)] text-gray-800 p-4 rounded-lg border overflow-x-auto" style="border-color: var(--border-color);"><code>${curl}</code></pre>`;
+
+            if (op.details.responses) {
+                panelHtml += `<h4 class="font-bold text-gray-800 mt-6 mb-2 text-xs uppercase tracking-wider">Responses</h4>`;
+                Object.entries(op.details.responses).forEach(([code, response]) => {
+                    const content = response.content?.['application/json'];
+                    if (content) {
+                        const example = content.example || generateExampleFromSchema(content.schema);
+                        panelHtml += `<div class="mb-4">
+                            <p class="font-mono text-gray-600 text-xs"><strong>${code}</strong>: ${response.description}</p>
+                            <pre class="bg-[var(--code-block-bg)] p-4 mt-2 rounded-lg border overflow-x-auto" style="border-color: var(--border-color);"><code>${syntaxHighlight(example)}</code></pre>
+                        </div>`;
+                    }
+                });
+            }
+            panelHtml += `</div>`;
+            codePanel.innerHTML = panelHtml;
+        }
+        
+        function syntaxHighlight(json) {
+            if (typeof json != 'string') {
+                 json = JSON.stringify(json, undefined, 2);
+            }
+            json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                let cls = 'code-number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) {
+                        cls = 'code-key';
+                    } else {
+                        cls = 'code-string';
+                    }
+                } else if (/true|false/.test(match)) {
+                    cls = 'code-boolean';
+                } else if (/null/.test(match)) {
+                    cls = 'code-null';
+                }
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        }
+
+        function setupScrollSpy() {
+            const sections = mainContent.querySelectorAll('div[id]');
+            const sidebarLinks = sidebar.querySelectorAll('a');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const id = entry.target.id;
+                        sidebarLinks.forEach(link => {
+                            link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
+                        });
+                        updateCodePanel(id);
+                    }
+                });
+            }, { root: mainContent, rootMargin: "-40% 0px -60% 0px" });
+            sections.forEach(section => { if(section.id) observer.observe(section); });
+        }
+        
+        function groupPathsByTag(paths, tagsDef) {
+            const map = new Map();
+            if (tagsDef) tagsDef.forEach(tag => map.set(tag.name, []));
+            if (!paths) return map;
+            for (const [path, methods] of Object.entries(paths)) {
+                for (const [method, details] of Object.entries(methods)) {
+                    if (typeof details !== 'object' || details === null) continue;
+                    const operation = { id: `${method}-${path.replace(/[\/{}]/g, '_')}`, method, path, details };
+                    const tags = details.tags || ['기타'];
+                    tags.forEach(tag => {
+                        if (!map.has(tag)) map.set(tag, []);
+                        map.get(tag).push(operation);
+                    });
+                }
+            }
+            if (map.has('기타') && map.get('기타').length === 0) map.delete('기타');
+            return map;
+        }
+        
+        function renderParameters(parameters) {
+            const paramRows = parameters.map(p => `<tr><td class="py-2 px-4 border-b" style="border-color: var(--border-color)"><code class="bg-gray-100 text-gray-700 rounded px-2 py-1 text-xs">${p.name}</code> ${p.required ? '<span class="text-red-500 font-bold ml-1">*</span>' : ''}</td><td class="py-2 px-4 border-b" style="border-color: var(--border-color)"><span class="bg-gray-100 rounded-full px-3 py-1 text-xs font-semibold">${p.in}</span></td><td class="py-2 px-4 border-b" style="border-color: var(--border-color)" class="text-xs">${p.description || ''}</td></tr>`).join('');
+            return `<div class="mt-6"><h4 class="font-bold text-base mb-3">Parameters</h4><div class="overflow-x-auto border rounded-lg" style="border-color: var(--border-color);"><table class="min-w-full text-xs">
+                <thead class="bg-gray-50"><tr><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Name</th><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">In</th><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Description</th></tr></thead>
+                <tbody>${paramRows}</tbody></table></div></div>`;
+        }
+        
+        function renderResponses(responses) {
+            const resEntries = Object.entries(responses).map(([code, d]) => `<div class="flex items-start mt-2"><span class="font-bold w-20 text-xs">${code}:</span><p class="flex-1 text-xs">${d.description || ''}</p></div>`).join('');
+            return `<div class="mt-6"><h4 class="font-bold text-base mb-3">Responses</h4>${resEntries}</div>`;
+        }
+
+        function generateExampleFromSchema(schema) {
+            if (!schema) return null;
+            if (schema.example) return schema.example;
+            if (schema['$ref']) {
+                try {
+                    const refPath = schema['$ref'].split('/').slice(1);
+                    let refSchema = currentSpec;
+                    refPath.forEach(p => { refSchema = refSchema?.[p]; });
+                    return generateExampleFromSchema(refSchema);
+                } catch { return {}; }
+            }
+            switch (schema.type) {
+                case 'object':
+                    const obj = {};
+                    if (schema.properties) {
+                        for (const [key, prop] of Object.entries(schema.properties)) { obj[key] = generateExampleFromSchema(prop); }
+                    }
+                    return obj;
+                case 'array': return schema.items ? [generateExampleFromSchema(schema.items)] : [];
+                case 'string': return schema.format === 'date-time' ? new Date().toISOString() : 'string';
+                case 'integer': return 0;
+                case 'number': return 0.0;
+                case 'boolean': return true;
+                default: return null;
+            }
+        }
+    </script>
+</body>
+</html>
+
+
