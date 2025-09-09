@@ -6,137 +6,110 @@
     <title>OpenAPI 스펙 뷰어</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/sunn-us/SUIT/fonts/variable/woff2/SUIT-Variable.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
-            /* Apple-inspired Light Theme */
             --sidebar-bg: #fafafa;
             --main-bg: #ffffff;
-            --code-panel-bg: #fafafa;
+            --code-panel-bg: #f5f5f7;
             --code-block-bg: #ffffff;
             --text-primary: #1d1d1f;
             --text-secondary: #58585b;
             --accent-blue: #0071e3;
             --sidebar-hover-bg: #f0f0f0;
             --sidebar-active-bg: #e3f2ff;
-            --border-color: #d2d2d7;
-            --color-get: #28a745;
-            --color-post: #007bff;
-            --color-put: #ffc107;
-            --color-delete: #dc3545;
-            --color-patch: #9040ff;
-            --color-options: #6c757d;
+            --border-color: #e2e2e7;
+            --color-get: #28a745; --color-post: #007bff; --color-put: #ffc107;
+            --color-delete: #dc3545; --color-patch: #9040ff; --color-options: #6c757d;
             --color-head: #6610f2;
         }
-
         body {
-            font-family: 'Noto Sans KR', sans-serif;
-            color: var(--text-secondary);
-            font-size: 14px;
+            font-family: 'SUIT', system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI','Roboto','Oxygen','Ubuntu','Cantarell','Fira Sans','Droid Sans','Helvetica Neue',Arial,sans-serif;
+            color: var(--text-secondary); font-size: 13.5px; overflow: hidden;
         }
-        h1, h2, h3, h4, h5, h6 {
-            color: var(--text-primary);
-        }
-        code {
-            font-family: 'Roboto Mono', monospace;
-            font-size: 0.9em;
-        }
-        .loader {
-            border: 4px solid rgba(0, 0, 0, 0.2);
-            border-top: 4px solid #333;
-            border-radius: 50%;
-            width: 50px;
-            height: 50px;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        #sidebar, #main-content, #code-panel {
-            scrollbar-width: thin;
-            scrollbar-color: #ccc #f5f5f5;
-        }
-        #sidebar::-webkit-scrollbar, #main-content::-webkit-scrollbar, #code-panel::-webkit-scrollbar {
-            width: 8px;
-        }
-        #sidebar::-webkit-scrollbar-track, #main-content::-webkit-scrollbar-track, #code-panel::-webkit-scrollbar-track {
-            background: #f5f5f5;
-        }
-        #sidebar::-webkit-scrollbar-thumb, #main-content::-webkit-scrollbar-thumb, #code-panel::-webkit-scrollbar-thumb {
-            background-color: #ccc;
-            border-radius: 10px;
-            border: 2px solid #f5f5f5;
-        }
-        #sidebar a.active {
-            background-color: var(--sidebar-active-bg);
-            color: var(--accent-blue);
-            font-weight: 600;
-        }
-        #sidebar a:hover {
-            background-color: var(--sidebar-hover-bg);
-        }
-        .method {
-            font-family: 'Roboto Mono', monospace;
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            border-radius: 4px;
-            padding: 2px 6px;
-            text-align: center;
-            min-width: 60px;
-        }
-        .method-get { color: var(--color-get); }
-        .method-post { color: var(--color-post); }
-        .method-put { color: var(--color-put); }
-        .method-delete { color: var(--color-delete); }
-        .method-patch { color: var(--color-patch); }
-        .method-options { color: var(--color-options); }
-        .method-head { color: var(--color-head); }
+        h1, h2, h3, h4, h5, h6 { color: var(--text-primary); }
+        code, pre { font-family: 'Roboto Mono', monospace; font-size: 0.9em; }
+        .loader { border: 4px solid rgba(0, 0, 0, 0.2); border-top: 4px solid #333; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #sidebar, #main-content { scrollbar-width: thin; scrollbar-color: #ccc #f5f5f5; }
+        #sidebar::-webkit-scrollbar, #main-content::-webkit-scrollbar { width: 8px; }
+        #sidebar::-webkit-scrollbar-track, #main-content::-webkit-scrollbar-track { background: #f5f5f5; }
+        #sidebar::-webkit-scrollbar-thumb, #main-content::-webkit-scrollbar-thumb { background-color: #ccc; border-radius: 10px; border: 2px solid #f5f5f5; }
         
-        /* Light Theme Syntax Highlighting */
-        .code-string { color: #c41a16; }
-        .code-number { color: #1c00cf; }
-        .code-key { color: #8f2f9a; }
-        .code-boolean { color: #1c00cf; }
-        .code-null { color: #1c00cf; }
+        #sidebar a.active { background-color: #f0f0f0; color: var(--text-primary); font-weight: 500; border-radius: 6px; }
+        #sidebar a:hover { background-color: var(--sidebar-hover-bg); border-radius: 6px; }
+        .method-get { color: var(--color-get); } .method-post { color: var(--color-post); } .method-put { color: var(--color-put); } .method-delete { color: var(--color-delete); } .method-patch { color: var(--color-patch); } .method-options { color: var(--color-options); } .method-head { color: var(--color-head); }
 
-        #close-modal-btn {
-            font-size: 1.5rem;
-            line-height: 1;
-        }
+        #sidebar-nav-content details { padding: 0 8px; }
+        #sidebar-nav-content summary { cursor: pointer; list-style: none; padding: 8px; display: flex; align-items: center; font-weight: 600; color: var(--text-primary); font-size: 0.95rem; user-select: none; }
+        #sidebar-nav-content summary::-webkit-details-marker { display: none; }
+        #sidebar-nav-content summary::before { content: ''; display: inline-block; width: 0; height: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 5px solid var(--text-secondary); margin-right: 10px; transition: transform 0.2s ease-in-out; transform-origin: 25% 50%; }
+        #sidebar-nav-content details[open] > summary::before { transform: rotate(90deg); }
+        #sidebar-nav-content .sub-details summary { font-size: 0.9rem; font-weight: 500; }
+        #sidebar-nav-content a { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 24px; color: var(--text-secondary); }
+        .sidebar-method-badge { font-family: 'Roboto Mono', monospace; font-size: 0.8em; font-weight: 700; }
+        
+        .code-string { color: #c41a16; } .code-number { color: #1c00cf; } .code-key { color: #8f2f9a; } .code-boolean { color: #1c00cf; } .code-null { color: #1c00cf; }
+        #close-modal-btn { font-size: 1.5rem; line-height: 1; }
+
+        .response-code-tab { cursor: pointer; border-bottom: 2px solid transparent; padding-bottom: 8px; margin-bottom: -1px; }
+        .response-code-tab.active { color: var(--accent-blue); font-weight: 600; border-color: var(--accent-blue); }
+        
+        /* Collapsible JSON Viewer */
+        .json-viewer ul { list-style: none; padding-left: 1.5em; margin:0; }
+        .json-viewer details { position: relative; }
+        .json-viewer summary { position: absolute; top: 0; left: -1.2em; padding: 0; width: 1.2em; height: 1.2em; cursor: pointer; }
+        .json-viewer summary::before { content: '▸'; display: block; text-align: center; line-height: 1.2; transition: transform 0.1s; }
+        .json-viewer details[open] > summary::before { transform: rotate(90deg); }
+        .json-viewer .json-brace { font-weight: 500; }
+
     </style>
 </head>
-<body class="bg-gray-100">
+<body class="bg-white">
 
-    <!-- 초기 URL 입력 화면 -->
-    <div id="input-container" class="flex flex-col items-center justify-center min-h-screen p-4">
-        <header class="text-center mb-8">
-            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">OpenAPI 스펙 뷰어</h1>
-            <p class="text-gray-600 mt-3 text-base">OpenAPI 명세 URL을 입력하거나 Raw 데이터를 붙여넣어 문서를 생성하세요.</p>
-        </header>
-        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-3xl">
-            <div class="flex flex-col sm:flex-row gap-4">
-                <input type="url" id="spec-url" class="flex-grow p-3 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="OpenAPI 스펙 URL을 붙여넣으세요..." value="https://petstore3.swagger.io/api/v3/openapi.json">
-                <button id="paste-text-modal-btn" class="bg-gray-600 text-white font-bold py-3 px-6 rounded-lg text-base hover:bg-gray-700 transition duration-300 whitespace-nowrap">
-                    텍스트 붙여넣기
-                </button>
-                <button id="parse-url-btn" class="bg-blue-600 text-white font-bold py-3 px-6 rounded-lg text-base hover:bg-blue-700 transition duration-300">
-                    분석하기
-                </button>
+    <header class="bg-white border-b sticky top-0 z-20" style="border-color: var(--border-color);">
+        <nav class="flex items-center justify-between h-16 px-6 max-w-screen-xl mx-auto">
+            <div class="flex items-center gap-8">
+                <a href="#" aria-label="Home">
+                   <img src="https://static.oliveyoung.co.kr/pc-static-root/image/comm/h1_logo.png?ver=2" alt="Olive Young Logo" class="h-4">
+                </a>
+                <div class="hidden md:flex items-center gap-6 text-sm font-medium">
+                    <a href="#" class="text-gray-600 hover:text-black transition-colors">Docs</a>
+                    <a href="#" class="text-black font-semibold">API Reference</a>
+                    <a href="#" class="text-gray-600 hover:text-black transition-colors">Changelog</a>
+                </div>
             </div>
-        </div>
-        <div id="error-message" class="mt-4 text-red-600"></div>
-    </div>
-    
-    <!-- 로딩 오버레이 -->
-    <div id="loader-overlay" class="hidden fixed inset-0 bg-white bg-opacity-75 flex items-center justify-center z-50">
-        <div class="loader"></div>
+            <div class="flex items-center">
+                 <div class="relative">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input type="text" id="search-input" placeholder="Search..." class="bg-gray-100 rounded-md py-1.5 pl-9 pr-3 text-sm w-48 focus:outline-none focus:ring-1 focus:ring-blue-500 border border-transparent focus:border-blue-500">
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div id="results-container" class="flex w-screen" style="height: calc(100vh - 65px);">
+        <nav id="sidebar" class="w-[280px] h-full flex flex-col shrink-0 border-r" style="background-color: var(--sidebar-bg); border-color: var(--border-color);">
+             <div class="p-4 border-b" style="border-color: var(--border-color);">
+                <label for="spec-selector" class="block text-xs font-medium text-gray-500 mb-1">OpenAPI Spec 선택</label>
+                <select id="spec-selector" class="w-full p-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-blue-500">
+                    <option value="https://petstore3.swagger.io/api/v3/openapi.json">Swagger Petstore v3 (JSON)</option>
+                    <option value="https://api.apis.guru/v2/specs/github.com/v3/openapi.yaml">GitHub API v3 (YAML)</option>
+                    <option value="https://api.apis.guru/v2/specs/slack.com/1.7.0/openapi.yaml">Slack API (YAML)</option>
+                    <option value="clipboard">클립보드 붙여넣기</option>
+                </select>
+            </div>
+            <div id="sidebar-nav-content" class="overflow-y-auto"></div>
+        </nav>
+        <main id="main-content" class="flex-1 h-full overflow-y-auto p-8 lg:p-12"></main>
+        <aside id="code-panel" class="w-2/5 max-w-2xl h-full shrink-0" style="background-color: var(--code-panel-bg); color: var(--text-primary);">
+            <div id="code-panel-content" class="h-full overflow-y-auto"></div>
+        </aside>
     </div>
 
-    <!-- Raw Text Input Modal -->
     <div id="paste-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40 p-4">
         <div class="bg-white rounded-lg shadow-2xl w-full max-w-3xl flex flex-col" style="height: 80vh;">
             <div class="p-4 border-b flex justify-between items-center">
@@ -152,141 +125,146 @@
     </div>
 
 
-    <!-- 결과 표시 3단 레이아웃 -->
-    <div id="results-container" class="hidden flex h-screen w-screen">
-        <!-- 왼쪽 사이드바 -->
-        <nav id="sidebar" class="w-[280px] h-full overflow-y-auto p-4 shrink-0 border-r" style="background-color: var(--sidebar-bg); border-color: var(--border-color);">
-        </nav>
-        <!-- 가운데 메인 콘텐츠 -->
-        <main id="main-content" class="flex-1 h-full overflow-y-auto p-8 lg:p-12 scroll-smooth" style="background-color: var(--main-bg);">
-        </main>
-        <!-- 오른쪽 코드 패널 -->
-        <aside id="code-panel" class="w-[450px] h-full overflow-y-auto shrink-0 hidden lg:block border-l" style="background-color: var(--code-panel-bg); color: var(--text-primary); border-color: var(--border-color);">
-        </aside>
-    </div>
-
-
     <script>
+        // --- Globals and DOM Elements ---
         let currentSpec = null;
         let operationsMap = new Map();
+        let lastValidUrl = '';
         
-        const inputContainer = document.getElementById('input-container');
-        const specUrlInput = document.getElementById('spec-url');
-        const parseUrlBtn = document.getElementById('parse-url-btn');
-        const errorMessage = document.getElementById('error-message');
-        const loaderOverlay = document.getElementById('loader-overlay');
-        const resultsContainer = document.getElementById('results-container');
-        const sidebar = document.getElementById('sidebar');
+        const specSelector = document.getElementById('spec-selector');
+        const sidebarNavContent = document.getElementById('sidebar-nav-content');
         const mainContent = document.getElementById('main-content');
         const codePanel = document.getElementById('code-panel');
-
-        // Modal elements
-        const pasteTextModalBtn = document.getElementById('paste-text-modal-btn');
+        const codePanelContent = document.getElementById('code-panel-content');
+        const searchInput = document.getElementById('search-input');
         const pasteModal = document.getElementById('paste-modal');
         const closeModalBtn = document.getElementById('close-modal-btn');
         const cancelModalBtn = document.getElementById('cancel-modal-btn');
         const specTextarea = document.getElementById('spec-textarea');
         const parseTextBtn = document.getElementById('parse-text-btn');
 
-        // Event Listeners
-        parseUrlBtn.addEventListener('click', parseSpecFromUrl);
-        specUrlInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') parseSpecFromUrl(); });
-        
-        pasteTextModalBtn.addEventListener('click', () => pasteModal.classList.remove('hidden'));
-        closeModalBtn.addEventListener('click', () => pasteModal.classList.add('hidden'));
-        cancelModalBtn.addEventListener('click', () => pasteModal.classList.add('hidden'));
-        parseTextBtn.addEventListener('click', parseSpecFromText);
+        // --- Event Listeners ---
+        window.addEventListener('DOMContentLoaded', () => {
+            lastValidUrl = specSelector.value;
+            loadAndParseSpec(lastValidUrl);
+        });
 
-        async function parseSpecFromUrl() {
-            const url = specUrlInput.value.trim();
-            if (!url) { 
-                errorMessage.textContent = 'URL을 입력해주세요.';
-                return;
+        specSelector.addEventListener('change', () => {
+            const selectedValue = specSelector.value;
+            if (selectedValue === 'clipboard') {
+                pasteModal.classList.remove('hidden');
+            } else {
+                loadAndParseSpec(selectedValue);
             }
-            errorMessage.textContent = '';
-            
-            loaderOverlay.classList.remove('hidden');
-            loaderOverlay.classList.add('flex');
+        });
+
+        searchInput.addEventListener('input', handleSearch);
+        
+        function closeModal() {
+            pasteModal.classList.add('hidden');
+            specSelector.value = lastValidUrl;
+        }
+        closeModalBtn.addEventListener('click', closeModal);
+        cancelModalBtn.addEventListener('click', closeModal);
+        
+        parseTextBtn.addEventListener('click', async () => {
+            const specText = specTextarea.value.trim();
+            if (!specText) return;
+            closeModal();
+            const success = await processSpecText(specText);
+            if (!success) specSelector.value = lastValidUrl;
+        });
+        
+        codePanel.addEventListener('click', event => {
+             if (event.target.classList.contains('try-it-out-btn')) {
+                toggleApiConsole(event.target.dataset.opId);
+             }
+             if (event.target.classList.contains('execute-btn')) {
+                executeRequest(event.target.dataset.opId);
+             }
+             if (event.target.matches('.response-code-tab')) {
+                const opId = event.target.dataset.opId;
+                const statusCode = event.target.dataset.statusCode;
+                const parent = event.target.closest('.code-panel-response-section');
+                parent.querySelectorAll('.response-code-tab').forEach(t => t.classList.remove('active'));
+                event.target.classList.add('active');
+                const op = operationsMap.get(opId);
+                const responseDetails = op.details.responses[statusCode];
+                const content = resolveRef(responseDetails['$ref'] || '')?.content?.['application/json'] || responseDetails.content?.['application/json'];
+                const example = content ? (content.example || generateExampleFromSchema(content.schema)) : null;
+                const jsonViewer = parent.querySelector('.json-viewer-container');
+                jsonViewer.innerHTML = example ? `<div class="json-viewer">${renderCollapsibleJson(example, true)}</div>` : '<em class="text-gray-500 text-xs italic">No response body for this code.</em>';
+             }
+        });
+
+
+        // --- Core Logic: Spec Loading and Parsing ---
+        async function loadAndParseSpec(url) {
+            lastValidUrl = url;
+            setLoadingState(true);
 
             try {
                 const response = await fetch(url);
                 if (!response.ok) throw new Error(`HTTP Error! Status: ${response.status}`);
                 const specText = await response.text();
-                await processSpecText(specText);
+                await processSpecText(specText, `오류: ${url} 파일 처리 중 에러 발생`);
             } catch (error) {
                 console.error('Error fetching spec from URL:', error);
-                errorMessage.textContent = `URL을 가져오는 중 오류가 발생했습니다: ${error.message}`;
-            } finally {
-                loaderOverlay.classList.add('hidden');
-                loaderOverlay.classList.remove('flex');
+                setErrorState(`URL을 가져오는 중 문제가 발생했습니다. (${error.message})`);
             }
         }
         
-        async function parseSpecFromText() {
-            const specText = specTextarea.value.trim();
-            if (!specText) {
-                return;
-            }
-            pasteModal.classList.add('hidden');
-            await processSpecText(specText);
-        }
-
-        async function processSpecText(specText) {
-            loaderOverlay.classList.remove('hidden');
-            loaderOverlay.classList.add('flex');
-            
-            await new Promise(resolve => setTimeout(resolve, 50));
-
-            try {
+        async function processSpecText(specText, customErrorPrefix = '데이터 파싱 중 오류 발생') {
+             try {
                 let spec;
-                try {
-                    spec = JSON.parse(specText);
-                } catch (e) {
-                    spec = jsyaml.load(specText);
-                }
+                try { spec = JSON.parse(specText); } catch (e) { spec = jsyaml.load(specText); }
 
                 if (typeof spec !== 'object' || spec === null || !spec.info || !spec.paths) {
-                    throw new Error('유효한 OpenAPI 스펙이 아닙니다.');
+                    throw new Error('유효한 OpenAPI 스펙이 아닙니다. info와 paths 속성을 확인해주세요.');
                 }
                 
                 currentSpec = spec;
-                inputContainer.classList.add('hidden');
-                resultsContainer.classList.remove('hidden');
-                resultsContainer.classList.add('flex');
                 renderLayout(spec);
+                return true;
             } catch (error) {
                 console.error('Error processing spec:', error);
-                errorMessage.textContent = `데이터를 파싱하는 중 오류가 발생했습니다: ${error.message}`;
-                inputContainer.classList.remove('hidden');
-                resultsContainer.classList.add('hidden');
-            } finally {
-                loaderOverlay.classList.add('hidden');
-                loaderOverlay.classList.remove('flex');
+                setErrorState(`${customErrorPrefix}: ${error.message}`);
+                return false;
             }
         }
-
-        function resolveRef(ref) {
-            if (typeof ref !== 'string' || !ref.startsWith('#/')) return null;
-            const path = ref.substring(2).split('/');
-            let current = currentSpec;
-            try {
-                for (const part of path) {
-                    current = current[part];
-                }
-                return current;
-            } catch (e) {
-                console.warn(`Could not resolve $ref: ${ref}`);
-                return null;
-            }
+        
+        function setLoadingState(isLoading) {
+             const loaderHtml = `<div class="flex items-center justify-center h-full"><div class="loader"></div></div>`;
+             if(isLoading) {
+                mainContent.innerHTML = loaderHtml;
+                sidebarNavContent.innerHTML = loaderHtml;
+                codePanelContent.innerHTML = '';
+             }
         }
 
+        function setErrorState(message) {
+            mainContent.innerHTML = `<div class="p-8 text-red-600"><strong>오류:</strong> ${message}</div>`;
+            sidebarNavContent.innerHTML = '';
+        }
+
+        // --- Rendering Logic ---
         function renderLayout(spec) {
             buildOperationsMap(spec);
             renderSidebar(spec);
             renderMainContent(spec);
             setupScrollSpy();
-            const firstOpId = operationsMap.keys().next().value;
-            if (firstOpId) updateCodePanel(firstOpId);
+            const hash = window.location.hash.substring(1);
+            const targetElement = document.getElementById(hash);
+            if (targetElement) {
+                targetElement.scrollIntoView();
+            } else {
+                 const firstId = sidebarNavContent.querySelector('a')?.getAttribute('href')?.substring(1) || 'info';
+                 if (operationsMap.has(firstId)) {
+                     updateCodePanel(firstId);
+                 } else {
+                     updateCodePanelForInfo(currentSpec);
+                 }
+            }
         }
         
         function buildOperationsMap(spec) {
@@ -302,56 +280,64 @@
         }
 
         function renderSidebar(spec) {
-            let sidebarHtml = `<div class="p-2"><h1 class="text-base font-bold mb-4 text-gray-800">${spec.info.title}</h1></div>`;
-            sidebarHtml += `<a href="#info" class="block py-1.5 px-4 rounded transition text-sm font-medium">소개</a>`;
-
+            let sidebarHtml = '';
             const tagsMap = groupPathsByTag(spec.paths, spec.tags);
+            
+            sidebarHtml += `<details class="mt-1" open data-tag-name="generals"><summary>Generals</summary>
+                <a href="#info" class="transition text-xs" data-search-term="introduction info 소개"><span>Introduction</span></a>
+                <a href="#raw-spec" class="transition text-xs" data-search-term="raw spec 원본"><span>Raw Spec</span></a>
+                </details>`;
+
+            sidebarHtml += `<details class="mt-1" open data-tag-name="api"><summary>API</summary><div class="ml-2">`;
             tagsMap.forEach((operations, tagName) => {
-                sidebarHtml += `<div class="mt-4"><h2 class="text-xs font-bold text-gray-500 uppercase px-4 mb-2 tracking-wider">${tagName}</h2>`;
+                sidebarHtml += `<details class="mt-1 sub-details" open data-tag-name="${tagName}"><summary>${tagName}</summary>`;
                 operations.forEach(op => {
-                    sidebarHtml += `<a href="#${op.id}" class="flex items-center gap-2 py-1.5 px-4 rounded transition text-sm">
-                        <span class="method method-${op.method} border-l-2 pl-2" style="border-color: var(--color-${op.method})">${op.method}</span>
+                    sidebarHtml += `<a href="#${op.id}" class="transition text-xs" data-search-term="${(op.details.summary || op.path).toLowerCase()} ${op.path.toLowerCase()}">
                         <span class="truncate" title="${op.details.summary || op.path}">${op.details.summary || op.path}</span>
+                        <span class="sidebar-method-badge method-${op.method}">${op.method.toUpperCase()}</span>
                     </a>`;
                 });
-                sidebarHtml += `</div>`;
+                sidebarHtml += `</details>`;
             });
+            sidebarHtml += `</div></details>`;
             
             if (spec.components && spec.components.schemas) {
-                sidebarHtml += `<div class="mt-4"><h2 class="text-xs font-bold text-gray-500 uppercase px-4 mb-2 tracking-wider">Schemas</h2>`;
+                sidebarHtml += `<details class="mt-1" open data-tag-name="schemas"><summary>Schemas</summary>`;
                 for (const schemaName in spec.components.schemas) {
-                    sidebarHtml += `<a href="#schema-${schemaName}" class="block py-1.5 px-4 rounded transition text-sm truncate font-mono">${schemaName}</a>`;
+                    sidebarHtml += `<a href="#schema-${schemaName}" class="transition text-xs font-mono" data-search-term="${schemaName.toLowerCase()}"><span>${schemaName}</span></a>`;
                 }
-                sidebarHtml += `</div>`;
+                sidebarHtml += `</details>`;
             }
-
-            sidebar.innerHTML = sidebarHtml;
+            sidebarNavContent.innerHTML = sidebarHtml;
         }
 
+
         function renderMainContent(spec) {
-            let mainHtml = `<section id="info" class="mb-12">
-                <span class="text-xs font-bold uppercase text-gray-500 tracking-wider">API 소개</span>
-                <h1 class="text-2xl font-bold mt-2">${spec.info.title}</h1>
-                <div class="mt-2"><span class="text-xs font-mono text-gray-600 bg-gray-100 rounded-full px-2.5 py-1">${spec.info.version}</span></div>
-                ${spec.info.description ? `<div class="prose prose-sm mt-5 max-w-none">${spec.info.description.replace(/\n/g, '<br>')}</div>` : ''}
-            </section>`;
+            let mainHtml = ``; 
             
+            mainHtml += `<section id="info">${renderIntroduction(spec)}</section>`;
+            mainHtml += `<section id="raw-spec" class="mb-12 pt-8">
+                <h2 class="text-xl font-bold border-b-2 border-gray-800 pb-3 mb-8">Raw OpenAPI Specification</h2>
+                <pre class="bg-gray-100 p-4 mt-2 rounded-lg border overflow-x-auto text-xs"><code>${syntaxHighlight(spec)}</code></pre>
+            </section>`;
+
             const tagsMap = groupPathsByTag(spec.paths, spec.tags);
             tagsMap.forEach((operations, tagName) => {
                 const tagInfo = spec.tags ? spec.tags.find(t => t.name === tagName) : null;
                 mainHtml += `<section id="tag-${tagName}" class="mb-12 pt-8">
-                    <h2 class="text-xl font-bold border-b pb-3 mb-6" style="border-color: var(--border-color);">${tagName}</h2>
+                    <h2 class="text-2xl font-bold border-b-2 border-gray-800 pb-3 mb-8">${tagName}</h2>
                     ${tagInfo?.description ? `<p class="mb-8 text-sm">${tagInfo.description}</p>` : ''}`;
                 operations.forEach(op => {
                     mainHtml += `<div id="${op.id}" class="mb-12">
-                        <h3 class="text-lg font-bold">${op.details.summary || op.path}</h3>
-                        <div class="flex items-center my-3 p-2.5 rounded-md bg-gray-50 border" style="border-color: var(--border-color)">
-                            <span class="method font-bold text-white px-2 py-1 rounded" style="background-color: var(--color-${op.method})">${op.method}</span>
-                            <code class="text-sm font-medium ml-4 text-gray-800">${op.path}</code>
+                        <div class="sticky top-0 bg-white/95 backdrop-blur-sm py-4 z-[1]">
+                            <h3 class="text-3xl font-bold text-gray-800">${op.details.summary || op.path}</h3>
                         </div>
-                        ${op.details.description ? `<p class="mt-3 text-sm">${op.details.description}</p>` : ''}
-                        ${renderParameters(op.details.parameters)}
-                        ${op.details.responses ? renderResponses(op.details.responses) : ''}
+                        <div class="border-t-2 border-gray-800 pt-6">
+                            ${op.details.description ? `<p class="mt-4 text-sm">${op.details.description}</p>` : ''}
+                            <div id="request-info-${op.id}">${renderRequestInfo(op.details)}</div>
+                            <div id="response-info-${op.id}">${renderResponses(op.details.responses)}</div>
+                             <div id="api-console-${op.id}" class="api-console"></div>
+                        </div>
                     </div>`;
                 });
                 mainHtml += `</section>`;
@@ -359,12 +345,16 @@
 
             if (spec.components && spec.components.schemas) {
                 mainHtml += `<section id="schemas" class="mb-12 pt-8">
-                    <h2 class="text-2xl font-bold border-b pb-3 mb-6" style="border-color: var(--border-color);">Schemas</h2>`;
+                    <h2 class="text-2xl font-bold border-b-2 border-gray-800 pb-3 mb-8">Schemas</h2>`;
                 for (const [schemaName, schemaDetails] of Object.entries(spec.components.schemas)) {
                     mainHtml += `<div id="schema-${schemaName}" class="mb-12">
-                        <h3 class="text-lg font-bold font-mono">${schemaName}</h3>
-                        ${schemaDetails.description ? `<p class="mt-2 text-sm">${schemaDetails.description}</p>` : ''}
-                        ${renderSchemaDetails(schemaDetails)}
+                        <div class="sticky top-0 bg-white/95 backdrop-blur-sm py-4 z-[1]">
+                            <h3 class="text-2xl font-bold font-mono">${schemaName}</h3>
+                        </div>
+                        <div class="border-t-2 border-gray-800 pt-6">
+                            ${schemaDetails.description ? `<p class="mt-4 text-sm">${schemaDetails.description}</p>` : ''}
+                            ${renderSchemaDetails(schemaDetails)}
+                        </div>
                     </div>`;
                 }
                 mainHtml += `</section>`;
@@ -372,83 +362,396 @@
             mainContent.innerHTML = mainHtml;
         }
         
-        function updateCodePanel(operationId) {
-            const op = operationsMap.get(operationId);
-            if (!op) { 
-                codePanel.innerHTML = ''; 
-                return; 
-            }
-
-            let panelHtml = `<div class="sticky top-0 p-6 text-xs">`;
-            const serverUrl = currentSpec.servers?.[0]?.url.replace(/\/$/, '') || 'https://api.example.com';
-            let curl = `curl -X ${op.method.toUpperCase()} "${serverUrl}${op.path}"`;
-
-            if (op.details.requestBody?.content?.['application/json']) {
-                curl += ` \\ \n  -H "Content-Type: application/json"`;
-                const schema = op.details.requestBody.content['application/json'].schema;
-                const example = op.details.requestBody.content['application/json'].example || generateExampleFromSchema(schema);
-                curl += ` \\ \n  -d '${JSON.stringify(example, null, 2)}'`;
-            }
-            
-            panelHtml += `<h4 class="font-bold text-gray-800 mb-2 text-xs uppercase tracking-wider">Request (cURL)</h4><pre class="bg-[var(--code-block-bg)] text-gray-800 p-4 rounded-lg border overflow-x-auto" style="border-color: var(--border-color);"><code>${curl}</code></pre>`;
-
-            if (op.details.responses) {
-                panelHtml += `<h4 class="font-bold text-gray-800 mt-6 mb-2 text-xs uppercase tracking-wider">Responses</h4>`;
-                Object.entries(op.details.responses).forEach(([code, response]) => {
-                    const content = response.content?.['application/json'];
-                    if (content) {
-                        const example = content.example || generateExampleFromSchema(content.schema);
-                        panelHtml += `<div class="mb-4">
-                            <p class="font-mono text-gray-600 text-xs"><strong>${code}</strong>: ${response.description}</p>
-                            <pre class="bg-[var(--code-block-bg)] p-4 mt-2 rounded-lg border overflow-x-auto" style="border-color: var(--border-color);"><code>${syntaxHighlight(example)}</code></pre>
-                        </div>`;
-                    }
-                });
-            }
-            panelHtml += `</div>`;
-            codePanel.innerHTML = panelHtml;
+        // --- Search ---
+        function handleSearch(event) {
+            const searchTerm = event.target.value.toLowerCase().trim();
+            sidebarNavContent.querySelectorAll('a').forEach(link => {
+                const linkTerm = link.dataset.searchTerm || '';
+                const matches = linkTerm.includes(searchTerm);
+                link.style.display = matches ? 'flex' : 'none';
+            });
+            sidebarNavContent.querySelectorAll('details').forEach(details => {
+                const visibleLinks = details.querySelectorAll('a[style*="display: flex"]');
+                details.style.display = visibleLinks.length > 0 ? 'block' : 'none';
+            });
         }
         
-        function syntaxHighlight(json) {
-            if (typeof json != 'string') {
-                 json = JSON.stringify(json, undefined, 2);
+        // --- API Console ('Try it out') ---
+        function toggleApiConsole(opId) {
+             const opDetails = operationsMap.get(opId)?.details;
+             if (!opDetails) return;
+             const isTrying = document.body.dataset.trying === opId;
+             
+             if (document.body.dataset.trying && !isTrying) {
+                const oldOpId = document.body.dataset.trying;
+                document.getElementById(`api-console-${oldOpId}`).innerHTML = '';
+                document.querySelector(`.try-it-out-btn[data-op-id="${oldOpId}"]`).textContent = 'Try it';
+             }
+
+             const consoleDiv = document.getElementById(`api-console-${opId}`);
+
+             if (isTrying) {
+                consoleDiv.innerHTML = '';
+                document.body.dataset.trying = '';
+                document.querySelector(`.try-it-out-btn[data-op-id="${opId}"]`).textContent = 'Try it';
+
+             } else {
+                consoleDiv.innerHTML = renderInteractiveForm(opDetails);
+                document.body.dataset.trying = opId;
+                document.querySelector(`.try-it-out-btn[data-op-id="${opId}"]`).textContent = 'Cancel';
+             }
+        }
+
+        async function executeRequest(opId) {
+            const op = operationsMap.get(opId);
+            const form = document.getElementById(`api-console-${opId}`);
+            const responseWrapper = document.getElementById(`response-wrapper-${opId}`);
+            
+            if (!op || !form || !responseWrapper) return;
+
+            responseWrapper.innerHTML = `<div class="p-4"><div class="loader"></div></div>`;
+            
+            let path = op.path;
+            const queryParams = new URLSearchParams();
+            const headers = { 'Accept': 'application/json' };
+            let body = null;
+
+            const parameters = op.details.parameters ? op.details.parameters.map(p => p['$ref'] ? resolveRef(p['$ref']) : p).filter(Boolean) : [];
+            parameters.forEach(p => {
+                const input = form.querySelector(`[data-param-name="${p.name}"][data-param-in="${p.in}"]`);
+                if (!input || !input.value) return;
+                const value = input.value;
+                if (p.in === 'path') path = path.replace(`{${p.name}}`, encodeURIComponent(value));
+                if (p.in === 'query') queryParams.append(p.name, value);
+                if (p.in === 'header') headers[p.name] = value;
+            });
+
+            if (op.details.requestBody) {
+                const bodyTextarea = form.querySelector('textarea[data-param-in="body"]');
+                if (bodyTextarea && bodyTextarea.value) {
+                    try { body = bodyTextarea.value; headers['Content-Type'] = 'application/json'; } 
+                    catch (e) { responseWrapper.innerHTML = `<div class="text-red-500">JSON Body Error: ${e.message}</div>`; return; }
+                }
             }
+
+            const serverUrl = currentSpec.servers?.[0]?.url.replace(/\/$/, '') || '';
+            const requestUrl = `${serverUrl}${path}${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
+            
+            try {
+                const response = await fetch(requestUrl, { method: op.method.toUpperCase(), headers: headers, body: body });
+                const responseStatus = response.status;
+                const responseHeaders = Object.fromEntries(response.headers.entries());
+                const responseText = await response.text();
+                let responseBody = responseText;
+                try { responseBody = JSON.parse(responseText); } catch (e) { /* Not a JSON response */ }
+
+                responseWrapper.innerHTML = renderExecutionResult(responseStatus, responseHeaders, responseBody);
+
+            } catch (e) {
+                 responseWrapper.innerHTML = `<div class="p-4 border rounded-md bg-red-50 text-red-700">
+                    <h4 class="font-bold">Network Error</h4><pre class="mt-2 text-xs bg-red-100 p-2 rounded">${e.message}</pre>
+                 </div>`;
+            }
+        }
+        
+        // --- Helper Functions for Rendering ---
+        function renderIntroduction(spec) {
+            const info = spec.info;
+            let html = `<div class="sticky top-0 bg-white/95 backdrop-blur-sm py-4 z-[1] border-b-2 border-gray-800">
+                           <h1 class="text-3xl font-bold">${info.title} (${info.version})</h1>
+                        </div>`;
+            if (info.description) {
+                html += `<div class="prose prose-sm mt-6 max-w-none pt-6">${info.description.replace(/\n/g, '<br>')}</div>`;
+            }
+
+            html += `<div class="mt-8 border-t pt-8">`;
+            if (info.contact?.email) {
+                html += `<div class="mb-2"><strong>Email:</strong> <a href="mailto:${info.contact.email}" class="text-blue-600">${info.contact.email}</a></div>`;
+            }
+            if (info.license) {
+                html += `<div class="mb-2"><strong>License:</strong> <a href="${info.license.url || '#'}" target="_blank" class="text-blue-600">${info.license.name}</a></div>`;
+            }
+            if (info.termsOfService) {
+                html += `<div class="mb-2"><strong>Terms of Service:</strong> <a href="${info.termsOfService}" target="_blank" class="text-blue-600">Link</a></div>`;
+            }
+            html += `</div>`;
+
+             if (spec.servers && spec.servers.length > 0) {
+                html += `<div class="mt-8"><h3 class="font-bold text-lg mb-3">Servers</h3>`;
+                spec.servers.forEach(server => {
+                    html += `<div class="p-3 border rounded-md bg-gray-50 mb-2">
+                        <div class="font-mono text-sm">${server.url}</div>
+                        ${server.description ? `<div class="text-xs mt-1 text-gray-500">${server.description}</div>` : ''}
+                    </div>`
+                });
+                html += `</div>`;
+            }
+
+            return html;
+        }
+        
+        function renderRequestInfo(details) {
+            const parameters = details.parameters ? details.parameters.map(p => p['$ref'] ? resolveRef(p['$ref']) : p).filter(Boolean) : [];
+            const resolvedBody = details.requestBody ? (details.requestBody['$ref'] ? resolveRef(details.requestBody['$ref']) : details.requestBody) : null;
+            
+            if (parameters.length === 0 && !resolvedBody) {
+                return '<div class="mt-6 text-sm text-gray-500 italic">No parameters defined.</div>';
+            }
+
+            let html = '';
+
+            if (parameters.length > 0) {
+                 html += `<div class="mt-6"><h4 class="font-bold text-base mb-3">Parameters</h4>`;
+                 parameters.forEach(p => {
+                    html += `<div class="mb-4 pb-4 border-b">
+                        <div class="font-mono text-sm">
+                            <span class="font-bold text-black">${p.name}</span>
+                            <span class="text-gray-500 ml-2">${p.schema?.type || 'string'}</span>
+                            ${p.required ? '<span class="text-red-500 text-xs ml-2">required</span>' : ''}
+                        </div>
+                        <p class="text-sm mt-1">${p.description || ''}</p>
+                        ${renderConstraints(p.schema)}
+                    </div>`
+                 });
+                 html += '</div>';
+            }
+
+            if (resolvedBody) {
+                const jsonContent = resolvedBody.content?.['application/json'];
+                html += `<div class="mt-6"><h4 class="font-bold text-base mb-3">Body <span class="text-gray-500 font-normal">application/json</span></h4>`;
+                if(jsonContent && jsonContent.schema){
+                     const schema = resolveRef(jsonContent.schema['$ref'] || '');
+                     if (schema && schema.properties) {
+                        Object.entries(schema.properties).forEach(([key, prop]) => {
+                             const resolvedProp = resolveRef(prop['$ref'] || '') || prop;
+                             html += `<div class="mb-4 pb-4 border-b">
+                                <div class="font-mono text-sm">
+                                    <span class="font-bold text-black">${key}</span>
+                                    <span class="text-gray-500 ml-2">${resolvedProp.type}</span>
+                                    ${(schema.required || []).includes(key) ? '<span class="text-red-500 text-xs ml-2">required</span>' : ''}
+                                </div>
+                                <p class="text-sm mt-1">${resolvedProp.description || ''}</p>
+                                ${renderConstraints(resolvedProp)}
+                            </div>`
+                        });
+                     }
+                } else {
+                    html += '<em class="text-gray-500 text-xs italic">No request body schema defined.</em>'
+                }
+                html += `</div>`;
+            }
+
+            return html;
+        }
+
+        function renderInteractiveForm(details) {
+            const opId = operationsMap.get(details.operationId)?.id || details.operationId;
+            let formHtml = `<div class="mt-8 p-6 rounded-lg bg-gray-50 border">`;
+            const parameters = details.parameters ? details.parameters.map(p => p['$ref'] ? resolveRef(p['$ref']) : p).filter(Boolean) : [];
+            let requestBodySchema = null;
+            if (details.requestBody) {
+                 const resolvedBody = details.requestBody['$ref'] ? resolveRef(details.requestBody['$ref']) : details.requestBody;
+                 requestBodySchema = resolvedBody?.content?.['application/json']?.schema;
+            }
+
+            if (parameters.length > 0) {
+                formHtml += `<h4 class="font-bold text-base mb-3">Parameters</h4>`;
+                parameters.forEach(p => {
+                    formHtml += `<div class="mb-3">
+                        <label class="block text-xs font-semibold mb-1">${p.name} <span class="text-gray-500 font-normal">(${p.in})</span> ${p.required ? '<span class="text-red-500">*</span>' : ''}</label>
+                        <input type="text" data-param-name="${p.name}" data-param-in="${p.in}" placeholder="${p.description || ''}" class="w-full p-2 border rounded-md text-sm">
+                    </div>`;
+                });
+            }
+                
+            if (requestBodySchema) {
+                const example = generateExampleFromSchema(requestBodySchema);
+                formHtml += `<div class="mt-6"><h4 class="font-bold text-base mb-3">Request Body</h4>
+                    <textarea data-param-in="body" class="w-full p-2 border rounded-md text-sm font-mono" rows="8">${JSON.stringify(example, null, 2)}</textarea>
+                </div>`;
+            }
+
+            formHtml += `
+                <div class="mt-6 flex items-center gap-4">
+                    <button class="execute-btn bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition" data-op-id="${opId}">Execute</button>
+                </div>
+                <div id="response-wrapper-${opId}" class="mt-4"></div>
+            </div>`;
+
+            return formHtml;
+        }
+        
+        function renderResponses(responses) {
+            if (!responses) return '';
+            let responseHtml = '<div class="mt-6"><h4 class="font-bold text-base mb-3">Responses</h4>';
+            Object.entries(responses).forEach(([code, details]) => {
+                const resolvedDetails = details['$ref'] ? resolveRef(details['$ref']) : details;
+                const jsonContent = resolvedDetails.content?.['application/json'];
+                
+                responseHtml += `<div class="text-sm mb-2"><code class="bg-gray-100 p-1 rounded">${code}</code> ${resolvedDetails.description || ''}</div>`
+                
+                if(jsonContent && jsonContent.schema) {
+                    const schema = resolveRef(jsonContent.schema['$ref']);
+                     if (schema && schema.properties) {
+                         responseHtml += `<div class="pl-4 border-l ml-2">`;
+                        Object.entries(schema.properties).forEach(([key, prop]) => {
+                             const resolvedProp = resolveRef(prop['$ref'] || '') || prop;
+                             responseHtml += `<div class="mb-4 pb-4 border-b">
+                                <div class="font-mono text-sm">
+                                    <span class="font-bold text-black">${key}</span>
+                                    <span class="text-gray-500 ml-2">${resolvedProp.type}</span>
+                                </div>
+                                <p class="text-sm mt-1">${resolvedProp.description || ''}</p>
+                                ${renderConstraints(resolvedProp)}
+                            </div>`
+                        });
+                        responseHtml += `</div>`;
+                     }
+                }
+            });
+            responseHtml += '</div>';
+            return responseHtml;
+        }
+        
+        function renderExecutionResult(status, headers, body) {
+            let bodyHtml = '';
+            if (typeof body === 'object') {
+                bodyHtml = `<div class="json-viewer">${renderCollapsibleJson(body, true)}</div>`;
+            } else {
+                bodyHtml = `<pre class="bg-gray-100 p-4 rounded-lg text-xs overflow-x-auto"><code>${String(body).replace(/</g, "&lt;").replace(/>/g, "&gt;")}</code></pre>`;
+            }
+
+            const headersHtml = Object.entries(headers).map(([key, val]) => `<tr><td class="pr-4 py-1 font-semibold">${key}</td><td>${val}</td></tr>`).join('');
+            
+            return `
+                <h4 class="font-bold text-sm mt-6 mb-2">Response</h4>
+                <div class="border rounded-md">
+                    <div class="p-3 bg-gray-100 flex justify-between items-center">
+                         <span class="font-bold">Status: <span class="${status >= 400 ? 'text-red-500' : 'text-green-600'}">${status}</span></span>
+                    </div>
+                    <div class="p-4">
+                        <h5 class="font-semibold text-xs uppercase tracking-wider mb-2">Body</h5>
+                        ${bodyHtml}
+                    </div>
+                    <div class="p-4 border-t">
+                        <h5 class="font-semibold text-xs uppercase tracking-wider mb-2">Headers</h5>
+                        <table class="w-full text-xs">${headersHtml}</table>
+                    </div>
+                </div>`;
+        }
+
+        function renderConstraints(schema) {
+            if (!schema) return '';
+            const constraints = [];
+            if(schema.minLength !== undefined) constraints.push(`minLength: ${schema.minLength}`);
+            if(schema.maxLength !== undefined) constraints.push(`maxLength: ${schema.maxLength}`);
+            if(schema.pattern) constraints.push(`pattern: ${schema.pattern}`);
+            if(schema.minimum !== undefined) constraints.push(`minimum: ${schema.minimum}`);
+            if(schema.maximum !== undefined) constraints.push(`maximum: ${schema.maximum}`);
+            if(schema.enum) constraints.push(`enum: [${schema.enum.join(', ')}]`);
+            if(schema.minItems !== undefined) constraints.push(`minItems: ${schema.minItems}`);
+            if(schema.maxItems !== undefined) constraints.push(`maxItems: ${schema.maxItems}`);
+            if(schema.uniqueItems) constraints.push(`uniqueItems: true`);
+            if(schema.format) constraints.push(`format: ${schema.format}`);
+            if(schema.default) constraints.push(`default: ${schema.default}`);
+
+            if (constraints.length === 0) return '';
+            
+            return `<div class="text-xs mt-2 text-gray-500 space-x-2">
+                ${constraints.map(c => `<code class="bg-gray-100 p-1 rounded">${c}</code>`).join('')}
+            </div>`
+        }
+
+        function resolveRef(ref) {
+            if (!ref || typeof ref !== 'string' || !ref.startsWith('#/')) return null;
+            return ref.substring(2).split('/').reduce((acc, part) => acc && acc[part], currentSpec);
+        }
+
+        function syntaxHighlight(json) {
+            if (typeof json != 'string') { json = JSON.stringify(json, undefined, 2); }
             json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
                 let cls = 'code-number';
-                if (/^"/.test(match)) {
-                    if (/:$/.test(match)) {
-                        cls = 'code-key';
-                    } else {
-                        cls = 'code-string';
-                    }
-                } else if (/true|false/.test(match)) {
-                    cls = 'code-boolean';
-                } else if (/null/.test(match)) {
-                    cls = 'code-null';
-                }
+                if (/^"/.test(match)) { cls = /:$/.test(match) ? 'code-key' : 'code-string'; }
+                else if (/true|false/.test(match)) { cls = 'code-boolean'; }
+                else if (/null/.test(match)) { cls = 'code-null'; }
                 return '<span class="' + cls + '">' + match + '</span>';
             });
         }
+        
+        function renderCollapsibleJson(data, isRoot = true) {
+            if (data === null || typeof data !== 'object') {
+                let type = 'null', val = 'null';
+                if (data !== null) { type = typeof data; val = JSON.stringify(data); }
+                if (type === 'string') return `<span class="code-string">${val}</span>`;
+                if (type === 'number') return `<span class="code-number">${val}</span>`;
+                if (type === 'boolean') return `<span class="code-boolean">${val}</span>`;
+                return `<span class="code-null">${val}</span>`;
+            }
+
+            const isArray = Array.isArray(data);
+            const entries = Object.entries(data);
+            if (entries.length === 0) return `<span class="json-brace">${isArray ? '[]' : '{}'}</span>`;
+
+            const content = entries.map(([key, value]) => {
+                const keyHtml = isArray ? '' : `<span class="code-key">"${key}"</span>: `;
+                return `<li>${keyHtml}${renderCollapsibleJson(value, false)}</li>`;
+            }).join('');
+            
+            const wrapperTag = isRoot ? 'div' : 'details';
+            const summaryTag = isRoot ? '' : '<summary></summary>';
+            const openAttr = isRoot ? '' : 'open';
+
+            return `<${wrapperTag} ${openAttr}>
+                        ${summaryTag}
+                        <span class="json-brace">${isArray ? '[' : '{'}</span>
+                        <ul>${content}</ul>
+                        <span class="json-brace">${isArray ? ']' : '}'}</span>
+                    </${wrapperTag}>`;
+        }
 
         function setupScrollSpy() {
-            const sections = mainContent.querySelectorAll('div[id]');
-            const sidebarLinks = sidebar.querySelectorAll('a');
+            const sections = mainContent.querySelectorAll('div[id], section[id]');
+            const sidebarLinks = sidebarNavContent.querySelectorAll('a');
             const observer = new IntersectionObserver((entries) => {
                 entries.forEach(entry => {
                     if (entry.isIntersecting) {
                         const id = entry.target.id;
+                        let activeLink = null;
                         sidebarLinks.forEach(link => {
-                            link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
+                            const isActive = link.getAttribute('href') === `#${id}`;
+                            link.classList.toggle('active', isActive);
+                            if (isActive) activeLink = link;
                         });
-                        // Only update code panel for API operations, not for schemas
-                        if(operationsMap.has(id)) {
-                           updateCodePanel(id);
+
+                        if (activeLink) {
+                            const parentDetails = activeLink.closest('details');
+                            if (parentDetails && !parentDetails.open) parentDetails.open = true;
+                            
+                             if(operationsMap.has(id)) {
+                                updateCodePanel(id);
+                             } else {
+                                updateCodePanelForInfo(currentSpec);
+                             }
+                             window.history.replaceState(null, null, `#${id}`);
                         }
                     }
                 });
             }, { root: mainContent, rootMargin: "-40% 0px -60% 0px" });
             sections.forEach(section => { if(section.id) observer.observe(section); });
+            
+            sidebarNavContent.addEventListener('click', e => {
+                const link = e.target.closest('a');
+                if (link) {
+                    const targetId = link.getAttribute('href').substring(1);
+                    const targetElement = document.getElementById(targetId);
+                    if (targetElement) {
+                        e.preventDefault();
+                        mainContent.scrollTop = targetElement.offsetTop;
+                        window.history.replaceState(null, null, `#${targetId}`);
+                    }
+                }
+            });
         }
         
         function groupPathsByTag(paths, tagsDef) {
@@ -459,8 +762,7 @@
                 for (const [method, details] of Object.entries(methods)) {
                     if (typeof details !== 'object' || details === null) continue;
                     const operation = { id: `${method}-${path.replace(/[\/{}]/g, '_')}`, method, path, details };
-                    const tags = details.tags || ['기타'];
-                    tags.forEach(tag => {
+                    (details.tags || ['기타']).forEach(tag => {
                         if (!map.has(tag)) map.set(tag, []);
                         map.get(tag).push(operation);
                     });
@@ -469,24 +771,6 @@
             if (map.has('기타') && map.get('기타').length === 0) map.delete('기타');
             return map;
         }
-        
-        function renderParameters(parameters) {
-            if (!parameters || parameters.length === 0) return '';
-            const resolvedParameters = parameters.map(p => p['$ref'] ? resolveRef(p['$ref']) : p).filter(Boolean);
-            if (resolvedParameters.length === 0) return '';
-            
-            const paramRows = resolvedParameters.map(p => `<tr><td class="py-2 px-4 border-b" style="border-color: var(--border-color)"><code class="bg-gray-100 text-gray-700 rounded px-2 py-1 text-xs">${p.name}</code> ${p.required ? '<span class="text-red-500 font-bold ml-1">*</span>' : ''}</td><td class="py-2 px-4 border-b" style="border-color: var(--border-color)"><span class="bg-gray-100 rounded-full px-3 py-1 text-xs font-semibold">${p.in}</span></td><td class="py-2 px-4 border-b" style="border-color: var(--border-color)">${p.description || ''}</td></tr>`).join('');
-            
-            return `<div class="mt-6"><h4 class="font-bold text-base mb-3">Parameters</h4><div class="overflow-x-auto border rounded-lg" style="border-color: var(--border-color);"><table class="min-w-full text-xs">
-                <thead class="bg-gray-50"><tr><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Name</th><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">In</th><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Description</th></tr></thead>
-                <tbody>${paramRows}</tbody></table></div></div>`;
-        }
-        
-        function renderResponses(responses) {
-            const resEntries = Object.entries(responses).map(([code, d]) => `<div class="flex items-start mt-2"><span class="font-bold w-20 text-xs">${code}:</span><p class="flex-1 text-xs">${d.description || ''}</p></div>`).join('');
-            return `<div class="mt-6"><h4 class="font-bold text-base mb-3">Responses</h4>${resEntries}</div>`;
-        }
-
         function renderSchemaDetails(schema) {
             let detailsHtml = '';
             const resolvedSchema = schema['$ref'] ? resolveRef(schema['$ref']) : schema;
@@ -504,50 +788,21 @@
                         } else if(resolvedProp.items && resolvedProp.items['$ref']) {
                             const refName = resolvedProp.items['$ref'].split('/').pop();
                             type = `Array[<a href="#schema-${refName}" class="text-blue-600 hover:underline">${refName}</a>]`;
-                        }
-                         else {
-                            type = 'any';
-                        }
+                        } else { type = 'any'; }
                     } else if (type === 'array' && resolvedProp.items) {
                         const itemType = resolvedProp.items.type || (resolvedProp.items['$ref'] ? resolvedProp.items['$ref'].split('/').pop() : 'any');
-                        if(resolvedProp.items['$ref']) {
-                             type = `Array[<a href="#schema-${itemType}" class="text-blue-600 hover:underline">${itemType}</a>]`;
-                        } else {
-                             type = `Array[${itemType}]`;
-                        }
+                        if(resolvedProp.items['$ref']) { type = `Array[<a href="#schema-${itemType}" class="text-blue-600 hover:underline">${itemType}</a>]`; } 
+                        else { type = `Array[${itemType}]`; }
                     }
-
                     const description = resolvedProp ? resolvedProp.description || '' : '';
-                    return `<tr>
-                        <td class="py-2 px-4 border-b font-mono text-xs" style="border-color: var(--border-color)">
-                            ${propName} ${required ? '<span class="text-red-500 font-bold">*</span>' : ''}
-                        </td>
-                        <td class="py-2 px-4 border-b font-mono text-xs" style="border-color: var(--border-color)">
-                            ${type}
-                        </td>
-                        <td class="py-2 px-4 border-b text-xs" style="border-color: var(--border-color)">
-                            ${description}
-                        </td>
-                    </tr>`;
+                    return `<tr><td class="py-2 px-4 border-b font-mono text-xs">${propName} ${required ? '<span class="text-red-500 font-bold">*</span>' : ''}</td><td class="py-2 px-4 border-b font-mono text-xs">${type}</td><td class="py-2 px-4 border-b text-xs">${description}</td></tr>`;
                 }).join('');
-
-                detailsHtml += `<div class="mt-4"><h4 class="font-bold text-sm mb-2">Properties</h4><div class="overflow-x-auto border rounded-lg" style="border-color: var(--border-color);"><table class="min-w-full text-xs">
-                    <thead class="bg-gray-50"><tr>
-                        <th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Name</th>
-                        <th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Type</th>
-                        <th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Description</th>
-                    </tr></thead>
-                    <tbody>${propRows}</tbody></table></div></div>`;
+                detailsHtml += `<div class="mt-4"><h4 class="font-bold text-sm mb-2">Properties</h4><div class="overflow-x-auto border rounded-lg"><table class="min-w-full text-xs"><thead class="bg-gray-50"><tr><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Name</th><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Type</th><th class="p-3 text-left font-semibold text-xs tracking-wider uppercase">Description</th></tr></thead><tbody>${propRows}</tbody></table></div></div>`;
             }
-            
             const example = generateExampleFromSchema(schema);
-            detailsHtml += `<div class="mt-4"><h4 class="font-bold text-sm mb-2">Example</h4>
-                <pre class="bg-[var(--code-block-bg)] p-4 mt-2 rounded-lg border overflow-x-auto text-xs" style="border-color: var(--border-color);"><code>${syntaxHighlight(example)}</code></pre>
-            </div>`;
-
+            detailsHtml += `<div class="mt-4"><h4 class="font-bold text-sm mb-2">Example</h4><div class="bg-white p-4 rounded-lg border json-viewer-container"><div class="json-viewer">${renderCollapsibleJson(example, true)}</div></div></div>`;
             return detailsHtml;
         }
-
         function generateExampleFromSchema(schema) {
             if (!schema) return null;
             if (schema.example) return schema.example;
@@ -563,13 +818,63 @@
                     }
                     return obj;
                 case 'array': return schema.items ? [generateExampleFromSchema(schema.items)] : [];
-                case 'string': return schema.format === 'date-time' ? new Date().toISOString() : 'string';
-                case 'integer': return 0;
-                case 'number': return 0.0;
+                case 'string': 
+                    if(schema.format === 'date-time') return new Date().toISOString();
+                    if(schema.format === 'uuid') return 'a1b2c3d4-e5f6-7890-1234-567890abcdef';
+                    return 'string';
+                case 'integer': return 123;
+                case 'number': return 123.45;
                 case 'boolean': return true;
                 default: return null;
             }
         }
+        function updateCodePanel(operationId) {
+            const op = operationsMap.get(operationId);
+            if (!op) { codePanelContent.innerHTML = ''; return; }
+            const serverUrl = currentSpec.servers?.[0]?.url.replace(/\/$/, '') || 'https://api.example.com';
+            
+            let panelHtml = `<div class="p-6 text-xs">`;
+            panelHtml += `<div class="flex justify-between items-center mb-2">
+                <div class="font-mono text-sm font-semibold"><span class="font-bold method-${op.method}">${op.method.toUpperCase()}</span> ${op.path}</div>
+                <button class="try-it-out-btn bg-blue-600 text-white font-bold py-1 px-4 rounded-md text-xs hover:bg-blue-700 transition" data-op-id="${operationId}">${document.body.dataset.trying === operationId ? 'Cancel' : 'Try it'}</button>
+                </div>`;
+            let curl = `curl -X ${op.method.toUpperCase()} "${serverUrl}${op.path}"`;
+            if (op.details.requestBody?.content?.['application/json']) {
+                curl += ` \\ \n  -H "Content-Type: application/json"`;
+            }
+            panelHtml += `<pre class="bg-white text-gray-800 p-4 rounded-lg border overflow-x-auto"><code>${curl}</code></pre>`;
+
+            if (op.details.responses) {
+                const responseCodes = Object.keys(op.details.responses);
+                panelHtml += `<div class="mt-6 code-panel-response-section">
+                                <h4 class="font-bold text-gray-800 mb-2 text-sm uppercase tracking-wider">Response</h4>
+                                <div class="flex gap-4 border-b mb-3" style="border-color: var(--border-color);">`;
+                responseCodes.forEach((code, index) => {
+                     panelHtml += `<button class="response-code-tab pb-2 text-sm text-gray-500 ${index === 0 ? 'active' : ''}" data-op-id="${operationId}" data-status-code="${code}">${code}</button>`
+                });
+                panelHtml += `</div><div class="bg-white p-4 rounded-lg border json-viewer-container">`;
+                const firstResponse = op.details.responses[responseCodes[0]];
+                const content = resolveRef(firstResponse['$ref'] || '')?.content?.['application/json'] || firstResponse.content?.['application/json'];
+                const example = content ? (content.example || generateExampleFromSchema(content.schema)) : null;
+                panelHtml += example ? `<div class="json-viewer">${renderCollapsibleJson(example, true)}</div>` : '<em class="text-gray-500 text-xs italic">No response body for this code.</em>';
+                panelHtml += `</div></div>`;
+            }
+            panelHtml += `</div>`;
+            codePanelContent.innerHTML = panelHtml;
+        }
+
+        function updateCodePanelForInfo(spec) {
+            let html = `<div class="p-6">
+                <h3 class="font-bold text-lg mb-4">Overview</h3>
+                <div class="bg-white p-4 rounded-lg border">`;
+            if (spec.servers?.[0]?.url) html += `<div class="flex justify-between py-2 border-b text-sm"><span>URL</span><a href="${spec.servers[0].url}" target="_blank" class="text-blue-600 truncate">${spec.servers[0].url}</a></div>`;
+            if (spec.info.contact?.email) html += `<div class="flex justify-between py-2 border-b text-sm"><span>E-mail</span><a href="mailto:${spec.info.contact.email}" class="text-blue-600">${spec.info.contact.email}</a></div>`;
+            if (spec.info.license) html += `<div class="flex justify-between py-2 border-b text-sm"><span>License</span><a href="${spec.info.license.url || '#'}" target="_blank" class="text-blue-600">${spec.info.license.name}</a></div>`;
+            if (spec.info.termsOfService) html += `<div class="flex justify-between py-2 text-sm"><span>Terms of Service</span><a href="${spec.info.termsOfService}" target="_blank" class="text-blue-600">Link</a></div>`;
+            html += `</div></div>`;
+            codePanelContent.innerHTML = html;
+        }
+
     </script>
 </body>
 </html>
