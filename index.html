@@ -102,6 +102,11 @@
         .code-key { color: #8f2f9a; }
         .code-boolean { color: #1c00cf; }
         .code-null { color: #1c00cf; }
+
+        #close-modal-btn {
+            font-size: 1.5rem;
+            line-height: 1;
+        }
     </style>
 </head>
 <body class="bg-gray-100">
@@ -110,12 +115,15 @@
     <div id="input-container" class="flex flex-col items-center justify-center min-h-screen p-4">
         <header class="text-center mb-8">
             <h1 class="text-3xl md:text-4xl font-bold text-gray-900">OpenAPI 스펙 뷰어</h1>
-            <p class="text-gray-600 mt-3 text-base">OpenAPI 명세 URL을 입력하여 API 문서를 생성하세요.</p>
+            <p class="text-gray-600 mt-3 text-base">OpenAPI 명세 URL을 입력하거나 Raw 데이터를 붙여넣어 문서를 생성하세요.</p>
         </header>
-        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-2xl">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-3xl">
             <div class="flex flex-col sm:flex-row gap-4">
                 <input type="url" id="spec-url" class="flex-grow p-3 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="OpenAPI 스펙 URL을 붙여넣으세요..." value="https://petstore3.swagger.io/api/v3/openapi.json">
-                <button id="parse-btn" class="bg-blue-600 text-white font-bold py-3 px-6 rounded-lg text-base hover:bg-blue-700 transition duration-300">
+                <button id="paste-text-modal-btn" class="bg-gray-600 text-white font-bold py-3 px-6 rounded-lg text-base hover:bg-gray-700 transition duration-300 whitespace-nowrap">
+                    텍스트 붙여넣기
+                </button>
+                <button id="parse-url-btn" class="bg-blue-600 text-white font-bold py-3 px-6 rounded-lg text-base hover:bg-blue-700 transition duration-300">
                     분석하기
                 </button>
             </div>
@@ -127,6 +135,22 @@
     <div id="loader-overlay" class="hidden fixed inset-0 bg-white bg-opacity-75 flex items-center justify-center z-50">
         <div class="loader"></div>
     </div>
+
+    <!-- Raw Text Input Modal -->
+    <div id="paste-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40 p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-3xl flex flex-col" style="height: 80vh;">
+            <div class="p-4 border-b flex justify-between items-center">
+                <h2 class="text-lg font-bold">Raw OpenAPI 데이터 붙여넣기</h2>
+                <button id="close-modal-btn" class="text-gray-500 hover:text-gray-800 font-bold">&times;</button>
+            </div>
+            <textarea id="spec-textarea" class="flex-grow p-4 border-0 resize-none focus:outline-none text-sm font-mono w-full" placeholder="JSON 또는 YAML 형식의 OpenAPI 데이터를 여기에 붙여넣으세요..."></textarea>
+            <div class="p-4 border-t bg-gray-50 flex justify-end gap-4">
+                <button id="cancel-modal-btn" class="bg-gray-200 text-gray-800 font-bold py-2 px-6 rounded-lg hover:bg-gray-300 transition">취소</button>
+                <button id="parse-text-btn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700 transition">분석하기</button>
+            </div>
+        </div>
+    </div>
+
 
     <!-- 결과 표시 3단 레이아웃 -->
     <div id="results-container" class="hidden flex h-screen w-screen">
@@ -143,34 +167,89 @@
 
 
     <script>
-        // ... (전역 변수, DOM 요소, 이벤트 리스너 부분은 동일)
         let currentSpec = null;
         let operationsMap = new Map();
+        
         const inputContainer = document.getElementById('input-container');
         const specUrlInput = document.getElementById('spec-url');
-        const parseBtn = document.getElementById('parse-btn');
+        const parseUrlBtn = document.getElementById('parse-url-btn');
         const errorMessage = document.getElementById('error-message');
         const loaderOverlay = document.getElementById('loader-overlay');
         const resultsContainer = document.getElementById('results-container');
         const sidebar = document.getElementById('sidebar');
         const mainContent = document.getElementById('main-content');
         const codePanel = document.getElementById('code-panel');
-        parseBtn.addEventListener('click', parseSpec);
-        specUrlInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') parseSpec(); });
 
-        async function parseSpec() {
-            // ... (이전과 동일)
+        // Modal elements
+        const pasteTextModalBtn = document.getElementById('paste-text-modal-btn');
+        const pasteModal = document.getElementById('paste-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const cancelModalBtn = document.getElementById('cancel-modal-btn');
+        const specTextarea = document.getElementById('spec-textarea');
+        const parseTextBtn = document.getElementById('parse-text-btn');
+
+        // Event Listeners
+        parseUrlBtn.addEventListener('click', parseSpecFromUrl);
+        specUrlInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') parseSpecFromUrl(); });
+        
+        pasteTextModalBtn.addEventListener('click', () => pasteModal.classList.remove('hidden'));
+        closeModalBtn.addEventListener('click', () => pasteModal.classList.add('hidden'));
+        cancelModalBtn.addEventListener('click', () => pasteModal.classList.add('hidden'));
+        parseTextBtn.addEventListener('click', parseSpecFromText);
+
+        async function parseSpecFromUrl() {
             const url = specUrlInput.value.trim();
-            if (!url) { errorMessage.textContent = 'URL을 입력해주세요.'; return; }
+            if (!url) { 
+                errorMessage.textContent = 'URL을 입력해주세요.';
+                return;
+            }
             errorMessage.textContent = '';
+            
             loaderOverlay.classList.remove('hidden');
             loaderOverlay.classList.add('flex');
+
             try {
                 const response = await fetch(url);
                 if (!response.ok) throw new Error(`HTTP Error! Status: ${response.status}`);
                 const specText = await response.text();
+                await processSpecText(specText);
+            } catch (error) {
+                console.error('Error fetching spec from URL:', error);
+                errorMessage.textContent = `URL을 가져오는 중 오류가 발생했습니다: ${error.message}`;
+            } finally {
+                loaderOverlay.classList.add('hidden');
+                loaderOverlay.classList.remove('flex');
+            }
+        }
+        
+        async function parseSpecFromText() {
+            const specText = specTextarea.value.trim();
+            if (!specText) {
+                // We can add an error message inside the modal in the future
+                return;
+            }
+            pasteModal.classList.add('hidden');
+            await processSpecText(specText);
+        }
+
+        async function processSpecText(specText) {
+            loaderOverlay.classList.remove('hidden');
+            loaderOverlay.classList.add('flex');
+            
+            await new Promise(resolve => setTimeout(resolve, 50)); // Allow UI to update
+
+            try {
                 let spec;
-                try { spec = JSON.parse(specText); } catch (e) { spec = jsyaml.load(specText); }
+                try {
+                    spec = JSON.parse(specText);
+                } catch (e) {
+                    spec = jsyaml.load(specText); // This will throw on invalid YAML
+                }
+
+                if (typeof spec !== 'object' || spec === null || !spec.info || !spec.paths) {
+                    throw new Error('유효한 OpenAPI 스펙이 아닙니다.');
+                }
+                
                 currentSpec = spec;
                 inputContainer.classList.add('hidden');
                 resultsContainer.classList.remove('hidden');
@@ -178,8 +257,7 @@
                 renderLayout(spec);
             } catch (error) {
                 console.error('Error processing spec:', error);
-                errorMessage.textContent = `오류가 발생했습니다: ${error.message}`;
-                // 에러 발생 시 원래 화면으로 돌아가기 위해 추가
+                errorMessage.textContent = `데이터를 파싱하는 중 오류가 발생했습니다: ${error.message}`;
                 inputContainer.classList.remove('hidden');
                 resultsContainer.classList.add('hidden');
             } finally {
@@ -391,5 +469,4 @@
     </script>
 </body>
 </html>
-
 
